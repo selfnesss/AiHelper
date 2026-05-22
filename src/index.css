@@ -1,12 +1,12 @@
 :root {
-  --paper: #f5f0e8;
+  --paper: #f4eee5;
   --surface: #fffdf9;
-  --panel: #eef2f0;
-  --ink: #1f2f46;
-  --muted: #687284;
-  --line: #ddd7cf;
-  --line-strong: #c9c0b5;
-  --sage: #476a66;
+  --panel: #f1f1eb;
+  --ink: #24302e;
+  --muted: #6f746c;
+  --line: #ded7cc;
+  --line-strong: #c8beb1;
+  --sage: #516f66;
   --clay: #b9795c;
   --gold: #d0a64f;
   font-family:

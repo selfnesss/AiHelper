@@ -1,781 +1,824 @@
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import './App.css'
 
-const styles = [
-  {
-    id: 'soft-modern',
-    name: 'Soft modern',
-    mood: 'тепло, чисто, спокойно',
-    match: 94,
-    colors: ['#f4efe6', '#d8c6ad', '#8f6f57', '#476a66', '#1f2f46'],
-    materials: ['дуб', 'лен', 'матовый металл'],
-    furniture: ['мягкий модульный диван', 'овальный стол', 'скрытые системы хранения'],
-    advice:
-      'AI предлагает держать общую базу в теплых светлых тонах, а акценты переносить через текстиль, керамику и темное дерево.',
-  },
-  {
-    id: 'japandi',
-    name: 'Japandi',
-    mood: 'минимализм, дерево, воздух',
-    match: 91,
-    colors: ['#f7f2ea', '#c9b89e', '#6f7d6d', '#2f3d35', '#171d1a'],
-    materials: ['ясень', 'букле', 'камень'],
-    furniture: ['низкая кровать', 'рейки из дерева', 'бумажные светильники'],
-    advice:
-      'AI выравнивает комнаты через натуральные фактуры и низкие силуэты мебели, чтобы квартира ощущалась цельной.',
-  },
-  {
-    id: 'urban-warm',
-    name: 'Urban warm',
-    mood: 'город, графика, уют',
-    match: 88,
-    colors: ['#f1ede5', '#b9795c', '#d0a64f', '#365d78', '#171a24'],
-    materials: ['орех', 'стекло', 'микроцемент'],
-    furniture: ['диван прямой формы', 'акцентное кресло', 'металлические стеллажи'],
-    advice:
-      'AI добавляет более контрастную графику, но повторяет дерево и теплые акценты во всех комнатах квартиры.',
-  },
-]
-
 const rooms = [
+  { id: 'living', name: 'Гостиная', object: 'диван', detail: 'общая зона, где цвет должен быть спокойным и живым' },
+  { id: 'bedroom', name: 'Спальня', object: 'кровать', detail: 'тихая зона, где важны мягкость и расслабление' },
+  { id: 'kitchen', name: 'Кухня', object: 'фасады', detail: 'рабочая зона, где цвет должен быть практичным' },
+]
+
+const palettes = [
   {
-    id: 'living',
-    name: 'Гостиная',
-    zone: 'общая зона',
-    focus: 'диван, свет, хранение',
-    score: '96%',
+    id: 'warm-light',
+    name: 'Теплая светлая база',
+    mood: 'уютно, чисто, не скучно',
+    match: 96,
+    colors: {
+      wall: '#f3eadf',
+      furniture: '#d6bf9f',
+      wood: '#9a7152',
+      accent: '#496f68',
+      textile: '#1f3045',
+    },
+    materials: ['дуб', 'лен', 'молочная керамика'],
+    idea: 'Светлые стены дают воздух, теплая мебель делает комнату мягкой, а зеленовато-серый акцент собирает интерьер.',
   },
   {
-    id: 'bedroom',
-    name: 'Спальня',
-    zone: 'тихая зона',
-    focus: 'текстиль, кровать, шторы',
-    score: '92%',
+    id: 'soft-green',
+    name: 'Мягкий природный',
+    mood: 'спокойно, натурально, светло',
+    match: 93,
+    colors: {
+      wall: '#eef0e6',
+      furniture: '#c9b89d',
+      wood: '#8b755f',
+      accent: '#6f8173',
+      textile: '#2f443a',
+    },
+    materials: ['ясень', 'букле', 'матовый металл'],
+    idea: 'Зеленый акцент лучше держать приглушенным: так он не спорит с мебелью и выглядит дороже.',
   },
   {
-    id: 'kitchen',
-    name: 'Кухня',
-    zone: 'рабочая зона',
-    focus: 'фасады, столешница, стулья',
-    score: '89%',
+    id: 'graphic-contrast',
+    name: 'Светлый контраст',
+    mood: 'графично, современно, но уютно',
+    match: 89,
+    colors: {
+      wall: '#f6f3ed',
+      furniture: '#c9c3b8',
+      wood: '#815f4a',
+      accent: '#223047',
+      textile: '#b87858',
+    },
+    materials: ['орех', 'плотная ткань', 'черный металл'],
+    idea: 'Контраст лучше добавить через небольшие элементы: ножки мебели, свет, рамы и текстиль, а не затемнять всю комнату.',
   },
 ]
 
-const metrics = [
-  ['1 стиль', 'для всех комнат квартиры'],
-  ['12 мин', 'до первого дизайн-направления'],
-  ['4 слоя', 'цвет, мебель, свет, материалы'],
+const examples = [
+  'Хочу светлую гостиную, теплый диван, дерево и немного зеленого акцента.',
+  'Нужна спокойная спальня без ярких цветов, чтобы было мягко и дорого.',
+  'Хочу современную кухню: светлая база, темные детали и теплое дерево.',
 ]
 
 const steps = [
-  ['01', 'Скан квартиры', 'AI учитывает планировку, свет, размеры и уже купленные вещи.'],
-  ['02', 'Стиль-система', 'Палитра, материалы и формы собираются в единый дизайн-код.'],
-  ['03', 'Подбор вещей', 'Мебель и декор фильтруются по стилю, бюджету и совместимости.'],
-  ['04', 'Проверка цельности', 'AI показывает, где комната выбивается из общего настроения квартиры.'],
+  ['01', 'Клиент пишет пожелания', 'Например: светло, теплый диван, дерево, без ярких цветов.'],
+  ['02', 'Собирается цветовая схема', 'Отдельно подбираются цвета стен, мебели, фактуры, акцента и текстиля.'],
+  ['03', 'Фиксируются правила применения', 'В конце видно, где использовать цвет и какие детали лучше не перегружать.'],
 ]
 
-const initialItemOffsets = {
-  Диван: { r: 0, x: 0, y: 0 },
-  Стол: { r: 0, x: 0, y: 0 },
-  Хранение: { r: 0, x: 0, y: 0 },
+const colorLabels = {
+  wall: 'Стены',
+  furniture: 'Мебель',
+  wood: 'Фактура',
+  accent: 'Акцент',
+  textile: 'Текстиль',
+}
+
+const previewColorLabels = {
+  wall: 'Стены',
+  furniture: 'Мебель',
+  wood: 'Факт.',
+  accent: 'Акцент',
+  textile: 'Текст.',
+}
+
+const variationLabels = ['Баланс', 'Теплее', 'Холоднее', 'Графичнее']
+const colorCountOptions = [3, 4, 5]
+const paletteKeysByCount = {
+  3: ['wall', 'furniture', 'accent'],
+  4: ['wall', 'furniture', 'wood', 'accent'],
+  5: ['wall', 'furniture', 'wood', 'accent', 'textile'],
 }
 
 function App() {
-  const [activeStyle, setActiveStyle] = useState(styles[0])
   const [activeRoom, setActiveRoom] = useState(rooms[0])
-  const [budget, setBudget] = useState('Средний')
-  const [scanFile, setScanFile] = useState('')
-  const [isEditingScan, setIsEditingScan] = useState(false)
-
-  const roomBrief = useMemo(
-    () => `${activeRoom.name}: ${activeStyle.furniture[0]}, ${activeStyle.materials[0]}, ${activeRoom.focus}`,
-    [activeRoom, activeStyle],
+  const [brief, setBrief] = useState(examples[0])
+  const [selectedPalette, setSelectedPalette] = useState(() => choosePalette(examples[0]))
+  const [selectedVariation, setSelectedVariation] = useState(0)
+  const [colorCount, setColorCount] = useState(5)
+  const [generatedBrief, setGeneratedBrief] = useState(examples[0])
+  const [isGenerating, setIsGenerating] = useState(false)
+  const [generationError, setGenerationError] = useState('')
+  const variations = useMemo(() => buildVariations(selectedPalette.colors), [selectedPalette])
+  const activeVariation = variations[selectedVariation]
+  const activeRoomPalette = useMemo(
+    () => buildRoomPalette(activeVariation, activeRoom.id),
+    [activeRoom.id, activeVariation],
   )
+  const activeGradient = useMemo(() => {
+    const colors = getPaletteEntries(activeVariation, colorCount).map(([, color]) => color)
+
+    return `conic-gradient(${colors
+      .map((color, index) => `${color} ${(index / colors.length) * 100}% ${((index + 1) / colors.length) * 100}%`)
+      .join(', ')})`
+  }, [activeVariation, colorCount])
+
+  const aiResult = useMemo(
+    () => buildColorAdvice(generatedBrief, activeRoom, selectedPalette, selectedVariation, activeVariation),
+    [activeRoom, activeVariation, generatedBrief, selectedPalette, selectedVariation],
+  )
+  const variationBenefit = useMemo(
+    () => buildVariationBenefit(selectedPalette, selectedVariation),
+    [selectedPalette, selectedVariation],
+  )
+
+  const generatePalette = async () => {
+    const nextBrief = brief.trim() || examples[0]
+
+    setIsGenerating(true)
+    setGenerationError('')
+
+    try {
+      const response = await fetch('/api/palette', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          brief: nextBrief,
+          room: 'Интерьер',
+          colorCount,
+        }),
+      })
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.error || 'AI request failed')
+      }
+
+      setBrief(nextBrief)
+      setGeneratedBrief(nextBrief)
+      setSelectedPalette(normalizeAiPalette(data))
+      setSelectedVariation(0)
+    } catch (error) {
+      setGenerationError(getGenerationErrorMessage(error))
+    } finally {
+      setIsGenerating(false)
+    }
+  }
+
+  const applyBrief = (nextBrief) => {
+    const palette = choosePalette(nextBrief)
+
+    if (selectedPalette.id !== palette.id) {
+      setSelectedVariation(0)
+    }
+
+    setBrief(nextBrief)
+    setGeneratedBrief(nextBrief)
+    setSelectedPalette(palette)
+    setGenerationError('')
+  }
 
   return (
     <main>
-      <section className="hero-section" aria-labelledby="hero-title">
+      <section className="hero" aria-labelledby="hero-title">
         <header className="topbar">
-          <a className="brand" href="#hero-title" aria-label="Interior AI Studio">
-            <span className="brand-mark">AI</span>
-            <span>Interior Studio</span>
+          <a className="brand" href="#hero-title" aria-label="Colorroom Studio">
+            <span className="brand-mark">CR</span>
+            <span>Colorroom Studio</span>
           </a>
-          <nav className="nav" aria-label="Разделы проекта">
-            <a href="#studio">Студия</a>
-            <a href="#logic">Логика</a>
-            <a href="#portfolio">Кейс</a>
+          <nav className="nav" aria-label="Разделы">
+            <a href="#studio">Подбор</a>
+            <a href="#palettes">Схемы</a>
+            <a href="#logic">Процесс</a>
           </nav>
         </header>
 
-        <div className="hero-grid">
-          <div className="hero-copy">
-            <p className="eyebrow">AI-помощник для дизайна квартиры</p>
-            <h1 id="hero-title">Единый стиль квартиры из цветов, мебели и материалов</h1>
-            <p className="lead">
-              Концепт сайта, где ИИ помогает собрать интерьер как систему: подбирает палитру,
-              связывает комнаты между собой, предлагает мебель и объясняет, почему вещи сочетаются.
-            </p>
-            <div className="hero-actions">
-              <a className="primary-action" href="#studio">Собрать стиль</a>
-              <a className="secondary-action" href="#logic">Смотреть сценарий</a>
+        <div className="hero-grid" id="studio">
+          <section className="app-shell" aria-label="Подбор цвета комнаты и мебели">
+            <div className="app-header">
+              <div>
+                <p className="eyebrow">Интерьерная палитра</p>
+                <h1 id="hero-title">Подбор цвета для комнаты</h1>
+              </div>
+              <div className="score-badge color-count-control" aria-label="Количество цветов в схеме">
+                <span>схема</span>
+                <strong>{colorCount} {getColorWord(colorCount)}</strong>
+                <div className="count-options">
+                  {colorCountOptions.map((count) => (
+                    <button
+                      aria-pressed={colorCount === count}
+                      className={colorCount === count ? 'active' : ''}
+                      key={count}
+                      onClick={() => setColorCount(count)}
+                      type="button"
+                    >
+                      {count}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="app-grid">
+              <aside className="input-panel" aria-label="Пожелания клиента">
+                <div className="panel-heading">
+                  <strong>Бриф</strong>
+                  <span>Настроение, мебель и ограничения по цвету.</span>
+                </div>
+
+                <label className="brief-field" htmlFor="brief">
+                  <span>Пожелания</span>
+                  <textarea
+                    id="brief"
+                    onChange={(event) => applyBrief(event.target.value)}
+                    value={brief}
+                  />
+                </label>
+
+                <div className="brief-color-wheel" aria-label="Текущая цветовая палитра">
+                  <div>
+                    <span>Палитра</span>
+                    <small>{selectedPalette.name} · {variationLabels[selectedVariation]}</small>
+                  </div>
+                  <div className="color-wheel-disc" style={{ background: activeGradient }}>
+                    <i />
+                  </div>
+                </div>
+
+                {generationError && <p className="generation-error">{generationError}</p>}
+
+                <button
+                  className="generate-button"
+                  disabled={isGenerating}
+                  onClick={generatePalette}
+                  type="button"
+                >
+                  {isGenerating ? 'Собираю схему...' : 'Собрать схему'}
+                </button>
+              </aside>
+
+              <section className={`color-board ${selectedPalette.id}`} aria-label="Варианты палитры">
+                <div className="variation-header">
+                  <div>
+                    <p className="eyebrow">Варианты сочетания</p>
+                    <h2>{selectedPalette.name}</h2>
+                  </div>
+                  <span>{selectedPalette.mood}</span>
+                </div>
+
+                <div className="variation-grid">
+                  {variations.map((variation, index) => (
+                    <button
+                      className={selectedVariation === index ? 'variation-card active' : 'variation-card'}
+                      key={variationLabels[index]}
+                      onClick={() => setSelectedVariation(index)}
+                      type="button"
+                    >
+                      <div className={`variation-preview color-count-${colorCount}`}>
+                        {getPaletteEntries(variation, colorCount).map(([key, color]) => (
+                          <span key={key} style={{ backgroundColor: color }} />
+                        ))}
+                      </div>
+                      <div className="variation-info">
+                        <strong>{variationLabels[index]}</strong>
+                        <span>{getVariationDescription(index)}</span>
+                      </div>
+                      <div className="mini-tokens">
+                        {getPaletteEntries(variation, colorCount).map(([key, color]) => (
+                          <div key={key}>
+                            <i style={{ backgroundColor: color }} />
+                            <span>{colorLabels[key]}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </section>
+
+            </div>
+          </section>
+
+          <aside className="palette-summary" aria-label="Сводка выбранной палитры">
+            <div className="summary-lead">
+              <p className="eyebrow">Спецификация</p>
+              <h2>{selectedPalette.name}</h2>
+              <p>
+                Общая палитра для интерьера: {selectedPalette.mood}. Цвета ниже можно адаптировать под разные комнаты.
+              </p>
+            </div>
+
+            <div className="summary-swatches" aria-label="Цвета выбранного варианта">
+              {getPaletteEntries(activeVariation, colorCount).map(([key, color]) => (
+                <div key={key}>
+                  <i style={{ backgroundColor: color }} />
+                  <span>{colorLabels[key]}</span>
+                  <strong>{color}</strong>
+                </div>
+              ))}
+            </div>
+
+            <div className="summary-advice">
+              <div className="summary-advice-head">
+                <div>
+                  <p className="eyebrow">Преимущество выбора</p>
+                  <strong>{selectedPalette.name} · {variationLabels[selectedVariation]}</strong>
+                </div>
+              </div>
+
+              <h3>{variationBenefit.title}</h3>
+              <p>{variationBenefit.text}</p>
+
+              <div className="summary-material-tags">
+                {variationBenefit.tags.map((tag) => (
+                  <span key={tag}>{tag}</span>
+                ))}
+              </div>
+            </div>
+
+            <div className="summary-notes">
+              <div>
+                <span>Сочетаемость</span>
+                <strong>{aiResult.score >= 94 ? 'очень высокий' : aiResult.score >= 88 ? 'уверенный' : 'требует проверки'}</strong>
+              </div>
+              <div>
+                <span>Материалы</span>
+                <strong>{selectedPalette.materials.slice(0, 3).join(', ')}</strong>
+              </div>
+              <div className="summary-rule-list">
+                {aiResult.rules.map((rule) => (
+                  <p key={rule}>{rule}</p>
+                ))}
+              </div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <section className="palette-section" id="palettes">
+        <div className="section-heading">
+          <p className="eyebrow">Варианты</p>
+          <h2>Одна палитра в разных комнатах</h2>
+        </div>
+
+        <div className="room-options">
+          {rooms.map((room) => {
+            const roomPalette = buildRoomPalette(activeVariation, room.id)
+
+            return (
+              <button
+                className={activeRoom.id === room.id ? 'active' : ''}
+                key={room.id}
+                onClick={() => setActiveRoom(room)}
+                type="button"
+              >
+                <div className={`room-palette-preview color-count-${colorCount}`}>
+                  {getPaletteEntries(roomPalette, colorCount).map(([key, color]) => (
+                    <div
+                      key={key}
+                      style={{ '--palette-text': getReadableTextColor(color), backgroundColor: color }}
+                    >
+                      <span>{previewColorLabels[key]}</span>
+                    </div>
+                  ))}
+                </div>
+                <span>{room.name}</span>
+                <small>{getRoomPaletteDescription(room.id)}</small>
+                <div className="room-option-colors">
+                  {getPaletteEntries(roomPalette, colorCount).map(([key, color]) => (
+                    <i key={key} style={{ backgroundColor: color }} title={`${colorLabels[key]} ${color}`} />
+                  ))}
+                </div>
+              </button>
+            )
+          })}
+        </div>
+
+        <div className="room-palette-detail" aria-label={`Цвета для комнаты ${activeRoom.name}`}>
+          <div>
+            <p className="eyebrow">Цвета комнаты</p>
+            <h3>{activeRoom.name}: {getRoomPaletteDescription(activeRoom.id)}</h3>
+          </div>
+
+          <div className="room-color-spec">
+            {getPaletteEntries(activeRoomPalette, colorCount).map(([key, color]) => (
+              <div key={key}>
+                <i style={{ backgroundColor: color }} />
+                <span>{colorLabels[key]}</span>
+                <strong>{color}</strong>
+              </div>
+            ))}
+          </div>
+
+          <div className="room-use-list">
+            <div className="room-use-card">
+              <p className="eyebrow">Как применять</p>
+              {getRoomUseTips(activeRoom.id).map((tip) => (
+                <p className="room-use-point" key={tip}>{tip}</p>
+              ))}
+            </div>
+
+            <div className="room-use-card ratio-card">
+              <p className="eyebrow">Пропорции</p>
+              <strong>{getRoomRatioTitle(activeRoom.id)}</strong>
+              <div className="ratio-bars">
+                {getRoomRatio(colorCount).map(({ label, value }) => (
+                  <div key={label}>
+                    <span>{value}%</span>
+                    <i style={{ '--ratio': `${value}%` }} />
+                    <em>{label}</em>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="room-use-card">
+              <p className="eyebrow">Проверить</p>
+              <strong>{getRoomRatioNote(colorCount)}</strong>
+              <p>Перед покупкой сравните выбранные оттенки при дневном и вечернем свете.</p>
             </div>
           </div>
-
-          <InteriorStudio
-            activeRoom={activeRoom}
-            activeStyle={activeStyle}
-            budget={budget}
-            roomBrief={roomBrief}
-            isEditingScan={isEditingScan}
-            scanFile={scanFile}
-            setActiveRoom={setActiveRoom}
-            setActiveStyle={setActiveStyle}
-            setBudget={setBudget}
-            setIsEditingScan={setIsEditingScan}
-            setScanFile={setScanFile}
-          />
         </div>
       </section>
 
-      <section className="metrics-band" aria-label="Польза продукта">
-        {metrics.map(([value, label]) => (
-          <div className="metric" key={label}>
-            <strong>{value}</strong>
-            <span>{label}</span>
-          </div>
-        ))}
-      </section>
-
-      <section className="content-section" id="logic">
+      <section className="logic-section" id="logic">
         <div className="section-heading">
-          <p className="eyebrow">UX-идея</p>
-          <h2>ИИ не просто подбирает красивые вещи, а держит дизайн-систему квартиры</h2>
+          <p className="eyebrow">Как работает</p>
+          <h2>Понятная схема вместо случайного набора красивых цветов</h2>
         </div>
-        <div className="case-grid">
+
+        <div className="steps-grid">
           {steps.map(([index, title, text]) => (
-            <article className="case-card" key={title}>
-              <span className="case-index">{index}</span>
+            <article key={title}>
+              <span>{index}</span>
               <h3>{title}</h3>
               <p>{text}</p>
             </article>
           ))}
         </div>
       </section>
-
-      <section className="prototype-section" id="portfolio">
-        <div className="section-heading">
-          <p className="eyebrow">Что видно в портфолио</p>
-          <h2>Проект показывает вкус, продуктовую логику и работу с визуальной системой</h2>
-        </div>
-        <div className="deliverables">
-          <div className="deliverable">
-            <span>01</span>
-            <p>Подбор палитры и материалов под настроение клиента</p>
-          </div>
-          <div className="deliverable">
-            <span>02</span>
-            <p>Интерфейс сравнения мебели и совместимости предметов</p>
-          </div>
-          <div className="deliverable">
-            <span>03</span>
-            <p>Единый стиль-гайд для гостиной, спальни, кухни и прихожей</p>
-          </div>
-          <div className="deliverable">
-            <span>04</span>
-            <p>AI-объяснение решений простым языком, без ощущения случайного выбора</p>
-          </div>
-        </div>
-      </section>
     </main>
   )
 }
 
-function InteriorStudio({
-  activeRoom,
-  activeStyle,
-  budget,
-  isEditingScan,
-  roomBrief,
-  scanFile,
-  setActiveRoom,
-  setActiveStyle,
-  setBudget,
-  setIsEditingScan,
-  setScanFile,
-}) {
-  const hasScan = Boolean(scanFile)
-  const [scanTool, setScanTool] = useState('Мебель')
-  const [selectedObject, setSelectedObject] = useState('Диван')
-  const [itemOffsets, setItemOffsets] = useState(initialItemOffsets)
-  const [viewRotation, setViewRotation] = useState(-10)
+function choosePalette(brief) {
+  const text = brief.toLowerCase()
 
-  return (
-    <>
-      <section className="studio-shell" id="studio" aria-label="Интерфейс AI-помощника для интерьера">
-      <div className="studio-toolbar">
-        <div>
-          <span className="window-dot clay" />
-          <span className="window-dot sage" />
-          <span className="window-dot ink" />
-        </div>
-        <span>Проект: квартира 64 м²</span>
-      </div>
+  if (text.includes('контраст') || text.includes('темн') || text.includes('граф') || text.includes('черн')) {
+    return palettes[2]
+  }
 
-      <div className="studio-layout">
-        <aside className="side-panel" aria-label="Комнаты">
-          <p className="panel-label">Комнаты</p>
-          {rooms.map((room) => (
-            <button
-              className={activeRoom.id === room.id ? 'room-item active' : 'room-item'}
-              key={room.id}
-              onClick={() => setActiveRoom(room)}
-              type="button"
-            >
-              <span className="room-name">{room.name}</span>
-              <span className="room-meta">{room.zone}</span>
-            </button>
-          ))}
+  if (text.includes('зел') || text.includes('природ') || text.includes('натурал') || text.includes('спокой')) {
+    return palettes[1]
+  }
 
-          <div className="budget-box">
-            <p className="panel-label">Бюджет</p>
-            <div className="budget-options" role="group" aria-label="Бюджет">
-              {['Базовый', 'Средний', 'Премиум'].map((item) => (
-                <button
-                  className={budget === item ? 'budget active' : 'budget'}
-                  key={item}
-                  onClick={() => setBudget(item)}
-                  type="button"
-                >
-                  {item}
-                </button>
-              ))}
-            </div>
-          </div>
-        </aside>
-
-        <div className="workspace">
-          <div className="workspace-header">
-            <div>
-              <p>{hasScan ? '3D scan planner' : 'AI style board'}</p>
-              <h2>{activeRoom.name}</h2>
-            </div>
-            <span>{activeRoom.score} совпадение</span>
-          </div>
-
-          <div className="scan-panel">
-            <div>
-              <strong>{hasScan ? scanFile : 'Добавьте 3D-скан квартиры'}</strong>
-              <span>
-                {hasScan
-                  ? 'AI распознал стены, окна, проходы и зоны для расстановки мебели.'
-                  : 'Загрузите LiDAR/room scan, GLB, USDZ или OBJ, чтобы расставлять мебель по реальным размерам.'}
-              </span>
-            </div>
-            <div className="scan-actions">
-              <label className="scan-upload">
-                <input
-                  accept=".glb,.gltf,.obj,.usdz,.zip,.ply"
-                  onChange={(event) => {
-                    setScanFile(event.target.files?.[0]?.name || '')
-                    setIsEditingScan(false)
-                  }}
-                  type="file"
-                />
-                {hasScan ? 'Заменить скан' : 'Загрузить 3D-скан'}
-              </label>
-              {!hasScan && (
-                <button
-                  className="scan-demo"
-                  onClick={() => {
-                    setScanFile('demo-apartment-64m2.glb')
-                    setIsEditingScan(false)
-                  }}
-                  type="button"
-                >
-                  Демо-скан
-                </button>
-              )}
-              {hasScan && (
-                <button
-                  className={isEditingScan ? 'scan-demo active' : 'scan-demo'}
-                  onClick={() => setIsEditingScan((value) => !value)}
-                  type="button"
-                >
-                  {isEditingScan ? 'Готово' : 'Редактировать'}
-                </button>
-              )}
-            </div>
-          </div>
-
-          <div className={`room-preview ${activeStyle.id} ${hasScan ? 'scan-mode' : ''}`}>
-            {hasScan ? (
-              <ScanPreview
-                activeStyle={activeStyle}
-                itemOffsets={itemOffsets}
-                isEditingScan={isEditingScan}
-                selectedObject={selectedObject}
-                setSelectedObject={setSelectedObject}
-                viewRotation={viewRotation}
-              />
-            ) : (
-              <>
-                <div className="window-shape" />
-                <div className="floor-rug" />
-                <div className="sofa">
-                  <span />
-                  <span />
-                </div>
-                <div className="coffee-table" />
-                <div className="floor-lamp" />
-                <div className="plant" />
-                <div className="wall-art" />
-              </>
-            )}
-          </div>
-
-          <div className="style-row">
-            {styles.map((style) => (
-              <button
-                className={activeStyle.id === style.id ? 'style-card active' : 'style-card'}
-                key={style.id}
-                onClick={() => setActiveStyle(style)}
-                type="button"
-              >
-                <span className="style-name">{style.name}</span>
-                <span className="style-mood">{style.mood}</span>
-                <span className="mini-palette" aria-hidden="true">
-                  {style.colors.map((color) => (
-                    <i key={color} style={{ backgroundColor: color }} />
-                  ))}
-                </span>
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <aside className="ai-panel">
-          <div className="panel-topline">
-            <span className="ai-badge">AI</span>
-            <span>{activeStyle.match}% цельность</span>
-          </div>
-
-          <h3>{activeStyle.name} для всей квартиры</h3>
-          <p>{activeStyle.advice}</p>
-
-          <div className="palette-block" aria-label="Палитра">
-            {activeStyle.colors.map((color) => (
-              <span key={color} style={{ backgroundColor: color }} />
-            ))}
-          </div>
-
-          <div className="material-list">
-            {activeStyle.materials.map((material) => (
-              <span key={material}>{material}</span>
-            ))}
-          </div>
-
-          <div className="ai-summary">
-            <span>{isEditingScan ? 'Редактор скана' : hasScan ? 'AI-расстановка' : 'Следующий шаг'}</span>
-            <strong>
-              {isEditingScan
-                ? `${selectedObject}: выбранный объект можно переставить, AI сохранит проходы и стиль`
-                : hasScan
-                  ? `${activeRoom.name}: диван у светлой стены, проход 82 см, стол ближе к окну`
-                  : roomBrief}
-            </strong>
-          </div>
-        </aside>
-      </div>
-      </section>
-
-      {hasScan && isEditingScan && (
-        <ScanEditorModal
-          activeRoom={activeRoom}
-          activeStyle={activeStyle}
-          scanFile={scanFile}
-          scanTool={scanTool}
-          selectedObject={selectedObject}
-          itemOffsets={itemOffsets}
-          setItemOffsets={setItemOffsets}
-          setIsEditingScan={setIsEditingScan}
-          setScanTool={setScanTool}
-          setSelectedObject={setSelectedObject}
-          setViewRotation={setViewRotation}
-          viewRotation={viewRotation}
-        />
-      )}
-    </>
-  )
+  return palettes[0]
 }
 
-function ScanEditorModal({
-  activeRoom,
-  activeStyle,
-  itemOffsets,
-  scanFile,
-  scanTool,
-  selectedObject,
-  setItemOffsets,
-  setIsEditingScan,
-  setScanTool,
-  setSelectedObject,
-  setViewRotation,
-  viewRotation,
-}) {
-  return (
-    <div className="scan-editor-overlay" role="dialog" aria-modal="true" aria-label="Редактор 3D-скана">
-      <div className="scan-editor-window">
-        <header className="scan-editor-header">
-          <div>
-            <p>Редактор 3D-скана</p>
-            <h2>{activeRoom.name}</h2>
-          </div>
-          <button className="editor-close" onClick={() => setIsEditingScan(false)} type="button">
-            Готово
-          </button>
-        </header>
+function buildColorAdvice(brief, room, palette, variationIndex, variation) {
+  const text = brief.toLowerCase()
+  const wantsLight = text.includes('свет') || text.includes('воздух') || text.includes('простор')
+  const wantsWood = text.includes('дерев') || text.includes('дуб') || text.includes('орех')
+  const wantsCalm = text.includes('спокой') || text.includes('мягк') || text.includes('уют')
+  const wantsDark = text.includes('темн') || text.includes('контраст') || text.includes('черн')
+  const variationNote = [
+    'Это сбалансированная схема: ее можно использовать как основной вариант для комнаты.',
+    'Эта вариация теплее: в ней больше мягких оттенков и тактильности.',
+    'Эта вариация холоднее: база чище, а акцент ближе к прохладной гамме.',
+    'Эта вариация графичнее: контраст выше, детали читаются заметнее.',
+  ][variationIndex]
 
-        <div className="scan-editor-body">
-          <div className="scan-editor-canvas">
-            <ScanPreview
-              activeStyle={activeStyle}
-              canInteract
-              itemOffsets={itemOffsets}
-              isEditingScan
-              selectedObject={selectedObject}
-              setItemOffsets={setItemOffsets}
-              setSelectedObject={setSelectedObject}
-              setViewRotation={setViewRotation}
-              viewRotation={viewRotation}
-            />
-          </div>
+  const localRules = [
+    wantsLight
+      ? 'Стены оставить светлыми: так мебель читается легче, а комната кажется больше.'
+      : 'Не делать стены слишком активными: главный цвет лучше перенести на мебель или текстиль.',
+    wantsWood
+      ? 'Дерево повторить минимум два раза: в мебели и в малом декоре.'
+      : 'Деревянный оттенок оставить теплым, чтобы палитра не стала холодной.',
+    wantsDark
+      ? 'Темный цвет использовать дозированно: рамы, светильники, ручки, тонкий кант.'
+      : 'Акцентный цвет поддержать подушками, вазой или постером.',
+  ]
 
-          <aside className="scan-editor-sidebar">
-            <div className="editor-file">
-              <span>Файл скана</span>
-              <strong>{scanFile}</strong>
-            </div>
-
-            <div className="edit-tools expanded" aria-label="Инструменты редактирования скана">
-              <div className="tool-row">
-                {['Мебель', 'Стены', 'Окна', 'Проход'].map((tool) => (
-                  <button
-                    className={scanTool === tool ? 'tool active' : 'tool'}
-                    key={tool}
-                    onClick={() => setScanTool(tool)}
-                    type="button"
-                  >
-                    {tool}
-                  </button>
-                ))}
-              </div>
-              <div className="object-row" aria-label="Объекты на плане">
-                {['Диван', 'Стол', 'Хранение'].map((object) => (
-                  <button
-                    className={selectedObject === object ? 'object-chip active' : 'object-chip'}
-                    key={object}
-                    onClick={() => setSelectedObject(object)}
-                    type="button"
-                  >
-                    {object}
-                  </button>
-                ))}
-              </div>
-              <span>{selectedObject}: можно двигать, менять размер и фиксировать от AI-замены</span>
-              <div className="object-actions">
-                <button
-                  onClick={() => nudgeObject(setItemOffsets, selectedObject, -32, 0)}
-                  type="button"
-                >
-                  Влево
-                </button>
-                <button
-                  onClick={() => nudgeObject(setItemOffsets, selectedObject, 32, 0)}
-                  type="button"
-                >
-                  Вправо
-                </button>
-                <button
-                  onClick={() => nudgeObject(setItemOffsets, selectedObject, 0, -32)}
-                  type="button"
-                >
-                  Вверх
-                </button>
-                <button
-                  onClick={() => nudgeObject(setItemOffsets, selectedObject, 0, 32)}
-                  type="button"
-                >
-                  Вниз
-                </button>
-                <button
-                  onClick={() => rotateObject(setItemOffsets, selectedObject, -15)}
-                  type="button"
-                >
-                  Повернуть -15
-                </button>
-                <button
-                  onClick={() => rotateObject(setItemOffsets, selectedObject, 15)}
-                  type="button"
-                >
-                  Повернуть +15
-                </button>
-              </div>
-            </div>
-
-            <div className="editor-stats">
-              <button
-                className="editor-reset"
-                onClick={() => {
-                  setItemOffsets(initialItemOffsets)
-                  setViewRotation(-10)
-                }}
-                type="button"
-              >
-                Сбросить вид
-              </button>
-              <div>
-                <strong>82 см</strong>
-                <span>минимальный проход</span>
-              </div>
-              <div>
-                <strong>3</strong>
-                <span>объекта на плане</span>
-              </div>
-            </div>
-          </aside>
-        </div>
-      </div>
-    </div>
-  )
+  return {
+    score: Math.min(
+      98,
+      palette.match + (wantsLight ? 1 : 0) + (wantsWood ? 1 : 0) + (variationIndex === 0 ? 0 : -variationIndex),
+    ),
+    title: wantsDark ? 'светлая база с темным акцентом' : wantsCalm ? 'мягкое спокойное сочетание' : 'теплая сбалансированная палитра',
+    text: `${variationNote} Для комнаты “${room.name}” выбран цвет ${room.object} ${variation.furniture}, стены ${variation.wall}, акцент ${variation.accent}. ${palette.idea}`,
+    rules: palette.rules?.length ? palette.rules : localRules,
+  }
 }
 
-function ScanPreview({
-  activeStyle,
-  canInteract = false,
-  isEditingScan,
-  itemOffsets = initialItemOffsets,
-  selectedObject,
-  setItemOffsets,
-  setSelectedObject,
-  setViewRotation,
-  viewRotation = -10,
-}) {
-  const dragRef = useRef(null)
-  const previewRef = useRef(null)
-  const editableClass = isEditingScan ? 'editing' : ''
-  const isSelected = (name) => (selectedObject === name && isEditingScan ? 'selected' : '')
-  const offsetFor = (name) => itemOffsets[name] || { r: 0, x: 0, y: 0 }
-
-  const startRotate = (event) => {
-    if (!canInteract) return
-    if (dragRef.current) return
-    const isMiddleMouse = event.pointerType === 'mouse' && event.button === 1
-    const isTouchSurface = event.pointerType !== 'mouse'
-    const isSurface =
-      event.target === event.currentTarget || event.target.classList?.contains('scan-grid')
-
-    if ((!isMiddleMouse && !isTouchSurface) || (!isMiddleMouse && !isSurface)) return
-
-    event.preventDefault()
-    if (event.pointerId != null) {
-      previewRef.current?.setPointerCapture(event.pointerId)
-    }
-    dragRef.current = {
-      type: 'rotate',
-      startX: event.clientX,
-      startRotation: viewRotation,
-    }
-  }
-
-  const startMouseRotate = (event) => {
-    if (!canInteract || event.button !== 1 || dragRef.current) return
-    const isSurface =
-      event.target === event.currentTarget ||
-      event.target.classList?.contains('scan-grid') ||
-      event.target.closest?.('.scan-furniture')
-
-    if (!isSurface) return
-
-    event.preventDefault()
-    dragRef.current = {
-      type: 'rotate',
-      startX: event.clientX,
-      startRotation: viewRotation,
-    }
-  }
-
-  const startMove = (event, objectName) => {
-    if (!canInteract) {
-      setSelectedObject(objectName)
-      return
-    }
-
-    if (event.pointerType === 'mouse' && event.button !== 0) return
-
-    event.preventDefault()
-    event.stopPropagation()
-    setSelectedObject(objectName)
-    previewRef.current?.setPointerCapture(event.pointerId)
-    const previewStyles = getComputedStyle(previewRef.current)
-    const previewWidth = Number.parseFloat(previewStyles.width || '520')
-    const previewHeight = Number.parseFloat(previewStyles.height || '260')
-    const styles = getComputedStyle(event.currentTarget)
-    const baseLeft = Number.parseFloat(styles.left || '0')
-    const baseTop = Number.parseFloat(styles.top || '0')
-    const itemWidth = Number.parseFloat(styles.width || '80')
-    const itemHeight = Number.parseFloat(styles.height || '60')
-    const freePad = canInteract ? 160 : 16
-    dragRef.current = {
-      bounds: {
-        maxX: Math.max(180, previewWidth - baseLeft - itemWidth + freePad),
-        maxY: Math.max(140, previewHeight - baseTop - itemHeight + freePad),
-        minX: Math.min(-180, -baseLeft - freePad),
-        minY: Math.min(-140, -baseTop - freePad),
-      },
-      objectName,
-      rotation: viewRotation,
-      startOffset: offsetFor(objectName),
-      startX: event.clientX,
-      startY: event.clientY,
-      type: 'move',
-    }
-  }
-
-  const updateDrag = (event) => {
-    if (!dragRef.current) return
-
-    const drag = dragRef.current
-
-    if (drag.type === 'rotate') {
-      setViewRotation?.(drag.startRotation + (event.clientX - drag.startX) / 2)
-      return
-    }
-
-    const deltaX = event.clientX - drag.startX
-    const deltaY = event.clientY - drag.startY
-    const angle = ((drag.rotation || 0) * Math.PI) / 180
-    const cos = Math.cos(angle)
-    const sin = Math.sin(angle)
-    const planeDeltaX = deltaX * cos + deltaY * sin
-    const planeDeltaY = (-deltaX * sin + deltaY * cos) / 0.62
-    const nextX = Math.max(drag.bounds.minX, Math.min(drag.bounds.maxX, drag.startOffset.x + planeDeltaX / 1.05))
-    const nextY = Math.max(drag.bounds.minY, Math.min(drag.bounds.maxY, drag.startOffset.y + planeDeltaY / 1.05))
-
-    setItemOffsets?.((current) => ({
-      ...current,
-      [drag.objectName]: { ...(current[drag.objectName] || { r: 0 }), x: nextX, y: nextY },
-    }))
-  }
-
-  const stopDrag = (event) => {
-    if (!dragRef.current) return
-    if (event.pointerId != null && previewRef.current?.hasPointerCapture?.(event.pointerId)) {
-      previewRef.current.releasePointerCapture(event.pointerId)
-    }
-    dragRef.current = null
-  }
-
-  return (
-    <div
-      className={`scan-preview ${editableClass} ${canInteract ? 'can-interact' : ''}`}
-      aria-label="3D-план квартиры с расстановкой мебели"
-      onPointerCancel={stopDrag}
-      onPointerDown={startRotate}
-      onPointerMove={updateDrag}
-      onPointerUp={stopDrag}
-      onAuxClick={(event) => event.preventDefault()}
-      onMouseDown={startMouseRotate}
-      onMouseMove={updateDrag}
-      onMouseUp={stopDrag}
-      ref={previewRef}
-      style={{ '--scan-rotate': `${viewRotation}deg` }}
-    >
-      <div className="scan-grid" />
-      <div className="scan-wall wall-a" />
-      <div className="scan-wall wall-b" />
-      <div className="scan-wall wall-c" />
-      <div className="scan-wall wall-d" />
-      <div className="scan-window">окно</div>
-      <div className="scan-door">дверь</div>
-      <button
-        className={`scan-furniture scan-sofa ${isSelected('Диван')}`}
-        onPointerDown={(event) => startMove(event, 'Диван')}
-        style={{
-          '--item-x': `${offsetFor('Диван').x}px`,
-          '--item-y': `${offsetFor('Диван').y}px`,
-          '--item-rotate': `${offsetFor('Диван').r}deg`,
-          backgroundColor: activeStyle.colors[1],
-        }}
-        type="button"
-      >
-        <span className="furniture-label">диван</span>
-        <span className="sofa-cushion cushion-a" />
-        <span className="sofa-cushion cushion-b" />
-        <span className="sofa-arm arm-left" />
-        <span className="sofa-arm arm-right" />
-      </button>
-      <button
-        className={`scan-furniture scan-table ${isSelected('Стол')}`}
-        onPointerDown={(event) => startMove(event, 'Стол')}
-        style={{
-          '--item-x': `${offsetFor('Стол').x}px`,
-          '--item-y': `${offsetFor('Стол').y}px`,
-          '--item-rotate': `${offsetFor('Стол').r}deg`,
-          backgroundColor: activeStyle.colors[2],
-        }}
-        type="button"
-      >
-        <span className="furniture-label">стол</span>
-        <span className="table-shine" />
-      </button>
-      <button
-        className={`scan-furniture scan-storage ${isSelected('Хранение')}`}
-        onPointerDown={(event) => startMove(event, 'Хранение')}
-        style={{
-          '--item-x': `${offsetFor('Хранение').x}px`,
-          '--item-y': `${offsetFor('Хранение').y}px`,
-          '--item-rotate': `${offsetFor('Хранение').r}deg`,
-          backgroundColor: activeStyle.colors[3],
-        }}
-        type="button"
-      >
-        <span className="furniture-label">хранение</span>
-        <span className="storage-line line-a" />
-        <span className="storage-line line-b" />
-        <span className="storage-line line-c" />
-      </button>
-      <div className="scan-route">проход 82 см</div>
-      <div className="scan-badge">3D scan</div>
-      {isEditingScan && <div className="edit-hint">средняя кнопка: вращение 360</div>}
-    </div>
-  )
+function getPaletteEntries(colors, colorCount) {
+  return paletteKeysByCount[colorCount].map((key) => [key, colors[key]])
 }
 
-function rotateObject(setItemOffsets, objectName, delta) {
-  setItemOffsets((current) => {
-    const item = current[objectName] || { r: 0, x: 0, y: 0 }
+function getColorWord(count) {
+  return count === 5 ? 'цветов' : 'цвета'
+}
+
+function buildVariationBenefit(palette, variationIndex) {
+  const benefits = [
+    {
+      title: 'Самый универсальный вариант',
+      text: `Баланс хорошо работает как основа проекта: цвета не спорят между собой, ${palette.idea.toLowerCase()} Такой выбор проще перенести на разные комнаты без ощущения случайного набора оттенков.`,
+      tags: ['универсально', 'легко масштабировать', 'меньше риска'],
+    },
+    {
+      title: 'Больше тепла и тактильности',
+      text: 'Теплая версия делает интерьер мягче: фактуры выглядят ближе к натуральным материалам, мебель кажется уютнее, а акцент не забирает на себя слишком много внимания. Хорошо подходит, когда хочется более домашнего и спокойного впечатления.',
+      tags: ['уютнее', 'мягче свет', 'теплые фактуры'],
+    },
+    {
+      title: 'Чище и визуально легче',
+      text: 'Холодная версия добавляет воздуху и собранности: база выглядит свежее, акцент становится спокойнее, а комната кажется менее перегруженной. Это хороший выбор, если нужно сохранить цвет, но сделать интерьер более легким.',
+      tags: ['больше воздуха', 'чище база', 'спокойный акцент'],
+    },
+    {
+      title: 'Больше графики и характера',
+      text: 'Графичная версия усиливает контраст и делает силуэт мебели выразительнее. Ее лучше использовать, когда интерьеру нужна структура: четкие линии, темные детали, заметные акценты и более взрослое настроение.',
+      tags: ['выразительнее', 'строже силуэт', 'сильный акцент'],
+    },
+  ]
+
+  return benefits[variationIndex]
+}
+
+function normalizeAiPalette(data) {
+  return {
+    id: `custom-${Date.now()}`,
+    name: data.name || 'Новая палитра',
+    mood: data.mood || 'под запрос клиента',
+    match: clampNumber(data.match, 72, 98),
+    colors: {
+      wall: normalizeHex(data.colors?.wall, '#f3eadf'),
+      furniture: normalizeHex(data.colors?.furniture, '#d6bf9f'),
+      wood: normalizeHex(data.colors?.wood, '#9a7152'),
+      accent: normalizeHex(data.colors?.accent, '#496f68'),
+      textile: normalizeHex(data.colors?.textile, '#1f3045'),
+    },
+    materials: Array.isArray(data.materials) && data.materials.length ? data.materials : ['фактура', 'текстиль', 'керамика'],
+    idea: data.advice || 'Палитра собрана по пожеланиям клиента.',
+    rules: Array.isArray(data.rules) ? data.rules.slice(0, 3) : [],
+  }
+}
+
+function normalizeHex(value, fallback) {
+  return /^#[0-9A-Fa-f]{6}$/.test(value || '') ? value : fallback
+}
+
+function clampNumber(value, min, max) {
+  const number = Number(value)
+  if (!Number.isFinite(number)) return min
+  return Math.max(min, Math.min(max, number))
+}
+
+function getGenerationErrorMessage(error) {
+  if (error.message.includes('OPENAI_API_KEY')) {
+    return 'Добавь ключ в .env и перезапусти backend.'
+  }
+
+  return 'Не удалось получить палитру. Проверь backend и ключ.'
+}
+
+function buildVariations(colors) {
+  const warmAccent = shiftColor(colors.accent, { h: -18, s: 0.08, l: 0.05 })
+  const coolAccent = shiftColor(colors.accent, { h: 22, s: 0.06, l: 0 })
+  const deepAccent = shiftColor(colors.accent, { h: 8, s: 0.08, l: -0.18 })
+  const warmTexture = shiftColor(colors.wood, { h: -12, s: 0.08, l: 0.04 })
+  const coolTexture = mixColor(shiftColor(colors.wood, { h: 28, s: -0.05, l: 0.04 }), colors.accent, 0.18)
+
+  return [
+    colors,
+    {
+      wall: shiftColor(colors.wall, { h: -8, s: 0.03, l: 0.04 }),
+      furniture: mixColor(shiftColor(colors.furniture, { h: -10, s: 0.04, l: 0.02 }), colors.wood, 0.16),
+      wood: warmTexture,
+      accent: warmAccent,
+      textile: mixColor(warmAccent, colors.textile, 0.34),
+    },
+    {
+      wall: shiftColor(colors.wall, { h: 18, s: -0.02, l: 0.05 }),
+      furniture: mixColor(shiftColor(colors.furniture, { h: 18, s: -0.04, l: 0.02 }), '#ffffff', 0.08),
+      wood: coolTexture,
+      accent: coolAccent,
+      textile: mixColor(coolAccent, colors.textile, 0.42),
+    },
+    {
+      wall: mixColor(colors.wall, '#ffffff', 0.18),
+      furniture: shiftColor(colors.furniture, { h: 0, s: -0.04, l: -0.08 }),
+      wood: shiftColor(colors.wood, { h: 0, s: -0.08, l: -0.14 }),
+      accent: deepAccent,
+      textile: shiftColor(colors.textile, { h: 0, s: 0.08, l: -0.18 }),
+    },
+  ]
+}
+
+function getVariationDescription(index) {
+  const descriptions = [
+    'Нейтральная схема для стен, мебели и деталей.',
+    'Больше теплоты в фактурах и деталях.',
+    'Прохладнее база, чище контраст.',
+    'Выше контраст, строже силуэт.',
+  ]
+
+  return descriptions[index]
+}
+
+function buildRoomPalette(colors, roomId) {
+  if (roomId === 'bedroom') {
     return {
-      ...current,
-      [objectName]: {
-        ...item,
-        r: item.r + delta,
-      },
+      wall: mixColor(colors.wall, '#ffffff', 0.14),
+      furniture: mixColor(colors.furniture, '#ffffff', 0.1),
+      wood: shiftColor(colors.wood, { h: 8, s: -0.06, l: 0.03 }),
+      accent: mixColor(colors.accent, colors.wall, 0.2),
+      textile: mixColor(colors.textile, colors.accent, 0.28),
     }
+  }
+
+  if (roomId === 'kitchen') {
+    return {
+      wall: mixColor(colors.wall, '#ffffff', 0.08),
+      furniture: mixColor(colors.furniture, colors.wall, 0.18),
+      wood: shiftColor(colors.wood, { h: -4, s: 0.04, l: -0.06 }),
+      accent: shiftColor(colors.accent, { h: 4, s: 0.05, l: -0.08 }),
+      textile: shiftColor(colors.textile, { h: 0, s: -0.02, l: -0.02 }),
+    }
+  }
+
+  return {
+    wall: colors.wall,
+    furniture: mixColor(colors.furniture, colors.wood, 0.08),
+    wood: colors.wood,
+    accent: shiftColor(colors.accent, { h: -2, s: -0.02, l: 0.02 }),
+    textile: colors.textile,
+  }
+}
+
+function getRoomPaletteDescription(roomId) {
+  const descriptions = {
+    living: 'основная схема: мягкая база, заметный акцент и спокойный текстиль',
+    bedroom: 'та же гамма, но светлее и тише для зоны отдыха',
+    kitchen: 'практичнее и контрастнее, чтобы фасады и детали читались чище',
+  }
+
+  return descriptions[roomId]
+}
+
+function getRoomUseTips(roomId) {
+  const tips = {
+    living: [
+      'Стены держать самым спокойным цветом, чтобы комната не уставляла взгляд.',
+      'Акцент использовать в подушках, постере, вазе или небольшом кресле.',
+      'Темный текстиль оставить дозированно: плед, кант, одна крупная деталь.',
+    ],
+    bedroom: [
+      'Самые светлые оттенки оставить для стен и крупного текстиля.',
+      'Акцент лучше приглушить: изголовье, прикроватный свет или покрывало.',
+      'Темный цвет использовать только как тонкую графику, не как основную массу.',
+    ],
+    kitchen: [
+      'Фасады сделать на полтона плотнее стен, чтобы кухня читалась аккуратно.',
+      'Фактуру дерева повторить в столешнице, ручках или открытой полке.',
+      'Акцентный цвет оставить для фартука, стульев или небольшой техники.',
+    ],
+  }
+
+  return tips[roomId]
+}
+
+function getRoomRatio(colorCount) {
+  if (colorCount === 3) {
+    return [
+      { label: 'база', value: 65 },
+      { label: 'мебель', value: 25 },
+      { label: 'акцент', value: 10 },
+    ]
+  }
+
+  if (colorCount === 4) {
+    return [
+      { label: 'база', value: 55 },
+      { label: 'мебель', value: 25 },
+      { label: 'фактура', value: 12 },
+      { label: 'акцент', value: 8 },
+    ]
+  }
+
+  return [
+    { label: 'стены', value: 50 },
+    { label: 'мебель', value: 22 },
+    { label: 'фактура', value: 14 },
+    { label: 'акцент', value: 8 },
+    { label: 'текстиль', value: 6 },
+  ]
+}
+
+function getRoomRatioTitle(roomId) {
+  const titles = {
+    living: 'спокойная база, заметный акцент',
+    bedroom: 'мягкая база, минимум контраста',
+    kitchen: 'чистая база, практичные детали',
+  }
+
+  return titles[roomId]
+}
+
+function getRoomRatioNote(colorCount) {
+  if (colorCount === 3) {
+    return 'Короткая схема: стены, крупная мебель и один акцент.'
+  }
+
+  if (colorCount === 4) {
+    return 'Фактура добавляет глубину без лишнего визуального шума.'
+  }
+
+  return 'Текстиль выделен отдельно, поэтому комнату проще собрать в едином стиле.'
+}
+
+function getReadableTextColor(hex) {
+  const { r, g, b } = hexToRgb(hex)
+  const luminance = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255
+
+  return luminance > 0.56 ? 'rgba(36, 48, 46, 0.78)' : 'rgba(255, 253, 249, 0.86)'
+}
+
+function mixColor(hex, targetHex, amount) {
+  const color = hexToRgb(hex)
+  const target = hexToRgb(targetHex)
+  const mixed = {
+    r: Math.round(color.r + (target.r - color.r) * amount),
+    g: Math.round(color.g + (target.g - color.g) * amount),
+    b: Math.round(color.b + (target.b - color.b) * amount),
+  }
+
+  return rgbToHex(mixed)
+}
+
+function shiftColor(hex, { h = 0, s = 0, l = 0 }) {
+  const hsl = rgbToHsl(hexToRgb(hex))
+  return hslToHex({
+    h: (hsl.h + h + 360) % 360,
+    s: clamp01(hsl.s + s),
+    l: clamp01(hsl.l + l),
   })
 }
 
-function nudgeObject(setItemOffsets, objectName, x, y) {
-  setItemOffsets((current) => {
-    const item = current[objectName] || { r: 0, x: 0, y: 0 }
-    return {
-      ...current,
-      [objectName]: {
-        ...item,
-        x: item.x + x,
-        y: item.y + y,
-      },
-    }
+function hexToRgb(hex) {
+  const value = hex.replace('#', '')
+  return {
+    r: Number.parseInt(value.slice(0, 2), 16),
+    g: Number.parseInt(value.slice(2, 4), 16),
+    b: Number.parseInt(value.slice(4, 6), 16),
+  }
+}
+
+function rgbToHex({ r, g, b }) {
+  return `#${[r, g, b]
+    .map((channel) => channel.toString(16).padStart(2, '0'))
+    .join('')}`
+}
+
+function rgbToHsl({ r, g, b }) {
+  const red = r / 255
+  const green = g / 255
+  const blue = b / 255
+  const max = Math.max(red, green, blue)
+  const min = Math.min(red, green, blue)
+  const lightness = (max + min) / 2
+
+  if (max === min) {
+    return { h: 0, s: 0, l: lightness }
+  }
+
+  const delta = max - min
+  const saturation = lightness > 0.5 ? delta / (2 - max - min) : delta / (max + min)
+  let hue = 0
+
+  if (max === red) hue = (green - blue) / delta + (green < blue ? 6 : 0)
+  if (max === green) hue = (blue - red) / delta + 2
+  if (max === blue) hue = (red - green) / delta + 4
+
+  return { h: hue * 60, s: saturation, l: lightness }
+}
+
+function hslToHex({ h, s, l }) {
+  const chroma = (1 - Math.abs(2 * l - 1)) * s
+  const x = chroma * (1 - Math.abs(((h / 60) % 2) - 1))
+  const match = l - chroma / 2
+  let red = 0
+  let green = 0
+  let blue = 0
+
+  if (h < 60) [red, green, blue] = [chroma, x, 0]
+  else if (h < 120) [red, green, blue] = [x, chroma, 0]
+  else if (h < 180) [red, green, blue] = [0, chroma, x]
+  else if (h < 240) [red, green, blue] = [0, x, chroma]
+  else if (h < 300) [red, green, blue] = [x, 0, chroma]
+  else [red, green, blue] = [chroma, 0, x]
+
+  return rgbToHex({
+    r: Math.round((red + match) * 255),
+    g: Math.round((green + match) * 255),
+    b: Math.round((blue + match) * 255),
   })
+}
+
+function clamp01(value) {
+  return Math.max(0, Math.min(1, value))
 }
 
 export default App
