@@ -1,14 +1,16 @@
-import cors from 'cors'
 import 'dotenv/config'
-import express from 'express'
+import { createReadStream, existsSync } from 'node:fs'
+import { createServer } from 'node:http'
+import { extname, join, normalize } from 'node:path'
 import OpenAI from 'openai'
 
-const app = express()
 const port = Number(process.env.PORT || 3001)
-const baseURL = process.env.OPENAI_BASE_URL || undefined
-const model = process.env.OPENAI_MODEL || (baseURL ? 'openai/gpt-4o' : 'gpt-5.4-mini')
-const client = process.env.OPENAI_API_KEY
-  ? new OpenAI({ apiKey: process.env.OPENAI_API_KEY, baseURL })
+const distDir = join(process.cwd(), 'dist')
+const aiBaseURL = process.env.APP_AI_BASE_URL || undefined
+const aiModel = process.env.APP_AI_MODEL || 'gpt-5.4-mini'
+const aiKey = process.env.APP_AI_KEY
+const client = aiKey
+  ? new OpenAI({ apiKey: aiKey, baseURL: aiBaseURL })
   : null
 
 const paletteSchema = {
@@ -50,25 +52,46 @@ const paletteSchema = {
 const systemPrompt =
   'Ты AI-помощник по интерьерным цветам. Подбирай гармоничные HEX-цвета для стен, мебели, дерева, акцента и текстиля. Отвечай только валидным JSON.'
 
-app.use(cors())
-app.use(express.json())
+const server = createServer(async (req, res) => {
+  setCorsHeaders(res)
 
-app.post('/api/palette', async (req, res) => {
-  if (!client) {
-    res.status(500).json({ error: 'OPENAI_API_KEY is not set' })
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204)
+    res.end()
     return
   }
 
-  const { brief = '', room = 'Гостиная', colorCount = 5 } = req.body || {}
+  if (req.url?.startsWith('/api/')) {
+    if (req.method !== 'POST' || req.url !== '/api/palette') {
+      sendJson(res, 404, { error: 'Not found' })
+      return
+    }
+
+    await handlePaletteRequest(req, res)
+    return
+  }
+
+  serveStatic(req, res)
+})
+
+async function handlePaletteRequest(req, res) {
+
+  if (!client) {
+    sendJson(res, 503, { error: 'AI service is unavailable' })
+    return
+  }
+
+  const body = await readJsonBody(req)
+  const { brief = '', room = 'Гостиная', colorCount = 5 } = body || {}
 
   try {
     const completion = await createPaletteCompletion({ brief, room, colorCount, structured: true })
-    res.json(JSON.parse(completion.choices[0].message.content))
+    sendJson(res, 200, JSON.parse(completion.choices[0].message.content))
   } catch (error) {
     if (error?.status === 400) {
       try {
         const fallback = await createPaletteCompletion({ brief, room, colorCount, structured: false })
-        res.json(JSON.parse(fallback.choices[0].message.content))
+        sendJson(res, 200, JSON.parse(fallback.choices[0].message.content))
         return
       } catch (fallbackError) {
         console.error(fallbackError)
@@ -76,13 +99,13 @@ app.post('/api/palette', async (req, res) => {
     }
 
     console.error(error)
-    res.status(500).json({ error: 'Failed to generate palette' })
+    sendJson(res, 500, { error: 'Failed to generate palette' })
   }
-})
+}
 
 function createPaletteCompletion({ brief, room, colorCount, structured }) {
   return client.chat.completions.create({
-    model,
+    model: aiModel,
     messages: [
       {
         role: 'system',
@@ -133,6 +156,87 @@ function createPaletteCompletion({ brief, room, colorCount, structured }) {
   })
 }
 
-app.listen(port, () => {
+function readJsonBody(req) {
+  return new Promise((resolve) => {
+    let body = ''
+
+    req.on('data', (chunk) => {
+      body += chunk
+    })
+
+    req.on('end', () => {
+      try {
+        resolve(body ? JSON.parse(body) : {})
+      } catch {
+        resolve({})
+      }
+    })
+  })
+}
+
+function sendJson(res, status, payload) {
+  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' })
+  res.end(JSON.stringify(payload))
+}
+
+function setCorsHeaders(res) {
+  res.setHeader('Access-Control-Allow-Origin', '*')
+  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS')
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type')
+}
+
+function serveStatic(req, res) {
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    sendText(res, 405, 'Method not allowed')
+    return
+  }
+
+  const url = new URL(req.url || '/', 'http://localhost')
+  const pathname = decodeURIComponent(url.pathname)
+  const requestedPath = pathname === '/' ? '/index.html' : pathname
+  const filePath = safeJoin(distDir, requestedPath)
+  const fallbackPath = join(distDir, 'index.html')
+  const targetPath = filePath && existsSync(filePath) ? filePath : fallbackPath
+
+  if (!existsSync(targetPath)) {
+    sendText(res, 404, 'Build is missing. Run npm run build first.')
+    return
+  }
+
+  res.writeHead(200, { 'Content-Type': getContentType(targetPath) })
+
+  if (req.method === 'HEAD') {
+    res.end()
+    return
+  }
+
+  createReadStream(targetPath).pipe(res)
+}
+
+function safeJoin(root, requestedPath) {
+  const filePath = normalize(join(root, requestedPath))
+  return filePath.startsWith(root) ? filePath : null
+}
+
+function sendText(res, status, text) {
+  res.writeHead(status, { 'Content-Type': 'text/plain; charset=utf-8' })
+  res.end(text)
+}
+
+function getContentType(filePath) {
+  const contentTypes = {
+    '.css': 'text/css; charset=utf-8',
+    '.html': 'text/html; charset=utf-8',
+    '.js': 'text/javascript; charset=utf-8',
+    '.json': 'application/json; charset=utf-8',
+    '.png': 'image/png',
+    '.svg': 'image/svg+xml',
+    '.webp': 'image/webp',
+  }
+
+  return contentTypes[extname(filePath)] || 'application/octet-stream'
+}
+
+server.listen(port, () => {
   console.log(`AI server running on http://localhost:${port}`)
 })

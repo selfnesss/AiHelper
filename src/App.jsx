@@ -567,11 +567,11 @@ function clampNumber(value, min, max) {
 }
 
 function getGenerationErrorMessage(error) {
-  if (error.message.includes('OPENAI_API_KEY')) {
-    return 'Добавь ключ в .env и перезапусти backend.'
+  if (error.message.includes('AI service is unavailable')) {
+    return 'AI-сервис временно недоступен. Попробуйте позже.'
   }
 
-  return 'Не удалось получить палитру. Проверь backend и ключ.'
+  return 'Не удалось получить палитру. Попробуйте еще раз.'
 }
 
 function buildVariations(colors) {

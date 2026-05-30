@@ -17,6 +17,7 @@
   letter-spacing: 0;
   color: var(--ink);
   background: var(--paper);
+  color-scheme: only light;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -28,12 +29,22 @@
 }
 
 html {
+  width: 100%;
+  overflow-x: hidden;
   scroll-behavior: smooth;
 }
 
 body {
+  width: 100%;
   min-width: 320px;
   margin: 0;
+  overflow-x: hidden;
+  background: var(--paper);
+}
+
+#root {
+  width: 100%;
+  overflow-x: clip;
 }
 
 button,
