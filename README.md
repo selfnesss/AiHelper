@@ -1,83 +1,83 @@
 # Colorroom Studio
 
-Colorroom Studio is a web service for selecting interior color palettes. A user describes the room, mood, furniture, materials, and restrictions in simple words, and the service turns that brief into a practical color scheme for walls, furniture, texture, accent color, and textile.
+Colorroom Studio — веб-сервис для подбора интерьерных цветовых палитр. Пользователь описывает комнату, настроение, мебель, материалы и ограничения простыми словами, а сервис превращает этот бриф в понятную цветовую схему для стен, мебели, фактуры, акцента и текстиля.
 
-The project was created as a portfolio case for digital product and interface design. The main goal is to show a calm, useful, human-looking product instead of a typical futuristic AI landing page.
+Проект сделан как портфолио-кейс по digital product design. Главная задача — показать спокойный, полезный и реалистичный продукт, а не типичный шаблонный сайт про искусственный интеллект.
 
-Live demo: [aihousehelper.ru](https://aihousehelper.ru/)
+Демо: [aihousehelper.ru](https://aihousehelper.ru/)
 
-## What The Product Does
+## Что Делает Сервис
 
-- Turns a short interior brief into a structured palette.
-- Shows 3, 4, or 5 colors depending on the selected scheme size.
-- Compares several palette directions: balanced, warmer, cooler, and more graphic.
-- Adapts one palette for different rooms: living room, bedroom, and kitchen.
-- Explains how to use the selected colors in real interiors.
-- Gives proportions, material suggestions, and practical rules for applying the palette.
-- Keeps the interface visual and product-like: colors are shown as working swatches, not abstract decorations.
+- Превращает короткий интерьерный бриф в структурированную палитру.
+- Позволяет выбрать схему из 3, 4 или 5 цветов.
+- Показывает несколько направлений палитры: баланс, теплее, холоднее и графичнее.
+- Адаптирует одну палитру для разных комнат: гостиной, спальни и кухни.
+- Объясняет, как применять выбранные цвета в реальном интерьере.
+- Показывает пропорции, материалы и практические правила использования.
+- Делает цвет главным рабочим элементом интерфейса, а не декоративной иллюстрацией.
 
-## Key Features
+## Возможности
 
-- Interactive brief field for client wishes.
-- AI-assisted palette generation through a backend API.
-- Fallback local palette logic when the interface needs an immediate response.
-- Hover interactions for color strips.
-- Color count selector: 3, 4, or 5 colors.
-- Responsive layout for desktop and mobile.
-- Static production build served by the same Node server.
+- Поле брифа для пожеланий клиента.
+- Подбор палитры через AI API.
+- Локальная логика выбора палитры для быстрого отклика интерфейса.
+- Интерактивные цветовые полосы с наведением.
+- Переключатель количества цветов: 3, 4 или 5.
+- Адаптивная верстка для desktop и mobile.
+- Production-сборка, которую можно отдавать через тот же Node-сервер.
 
-## Tech Stack
+## Стек
 
 - React
 - Vite
 - Node.js HTTP server
 - OpenAI-compatible chat completion API
-- CSS with responsive layouts and custom visual system
+- CSS: адаптивная сетка, интерактивные состояния и кастомная визуальная система
 
-## Project Structure
+## Структура Проекта
 
 ```text
 AiHelper/
 ├── src/
-│   ├── App.jsx          # Main product interface and palette logic
-│   ├── App.css          # Visual design, responsive layout, interactions
-│   ├── index.css        # Global CSS variables and base styles
-│   └── assets/          # Visual assets
-├── server.js            # API endpoint and static file server
-├── scripts/dev.sh       # Starts frontend and API together
-├── package.json         # Scripts and dependencies
-└── vite.config.js       # Vite configuration
+│   ├── App.jsx          # Основной интерфейс и логика палитр
+│   ├── App.css          # Визуальный стиль, адаптив, интерактивные состояния
+│   ├── index.css        # Глобальные CSS-переменные и базовые стили
+│   └── assets/          # Визуальные ассеты
+├── server.js            # API endpoint и отдача статической сборки
+├── scripts/dev.sh       # Запуск frontend и backend одной командой
+├── package.json         # Скрипты и зависимости
+└── vite.config.js       # Конфигурация Vite
 ```
 
-## Running Locally
+## Локальный Запуск
 
-Install dependencies:
+Установить зависимости:
 
 ```bash
 npm install
 ```
 
-Start the frontend and backend together:
+Запустить frontend и backend одной командой:
 
 ```bash
 npm run dev
 ```
 
-The site will be available at:
+Сайт будет доступен по адресу:
 
 ```text
 http://127.0.0.1:5173/
 ```
 
-The API server runs on:
+API-сервер запускается на:
 
 ```text
 http://localhost:3001/
 ```
 
-## Environment Variables
+## Переменные Окружения
 
-Create a local `.env` file in the project root:
+Создайте локальный файл `.env` в корне проекта:
 
 ```bash
 APP_AI_KEY=your_api_key
@@ -86,58 +86,58 @@ APP_AI_MODEL=your-model-name
 PORT=3001
 ```
 
-Do not commit `.env` to GitHub. It contains private credentials.
+Не добавляйте `.env` в GitHub. В нем хранятся приватные ключи и настройки доступа.
 
-## Available Scripts
+## Скрипты
 
 ```bash
 npm run dev
 ```
 
-Starts the Vite frontend and the API server together.
+Запускает Vite-приложение и API-сервер вместе.
 
 ```bash
 npm run build
 ```
 
-Creates a production build in `dist/`.
+Создает production-сборку в папке `dist/`.
 
 ```bash
 npm run server
 ```
 
-Starts only the Node server.
+Запускает только Node-сервер.
 
 ```bash
 npm run lint
 ```
 
-Runs ESLint checks.
+Запускает ESLint-проверку.
 
 ## API
 
-The project exposes one palette endpoint:
+В проекте есть один endpoint для генерации палитры:
 
 ```text
 POST /api/palette
 ```
 
-Request body:
+Пример запроса:
 
 ```json
 {
-  "brief": "I want a calm bright living room with warm furniture and green accents.",
-  "room": "Living room",
+  "brief": "Хочу светлую гостиную, теплый диван, дерево и немного зеленого акцента.",
+  "room": "Гостиная",
   "colorCount": 5
 }
 ```
 
-Response format:
+Пример ответа:
 
 ```json
 {
-  "name": "Palette name",
-  "mood": "calm, natural, light",
+  "name": "Мягкий природный",
+  "mood": "спокойно, натурально, светло",
   "match": 93,
   "colors": {
     "wall": "#eef0e6",
@@ -146,22 +146,22 @@ Response format:
     "accent": "#6f8173",
     "textile": "#2f443a"
   },
-  "materials": ["ash", "boucle", "matte metal"],
-  "advice": "Why these colors work together.",
-  "rules": ["Rule 1", "Rule 2", "Rule 3"]
+  "materials": ["ясень", "букле", "матовый металл"],
+  "advice": "Почему эти цвета сочетаются между собой.",
+  "rules": ["Совет 1", "Совет 2", "Совет 3"]
 }
 ```
 
-## Design Direction
+## Дизайн-Направление
 
-The visual style is intentionally calm and non-futuristic. The interface uses neutral colors, editorial spacing, color strips, specification-like sections, and practical product language. The focus is on interior work, not on AI aesthetics.
+Визуальный стиль намеренно спокойный и не футуристичный. Интерфейс построен на нейтральной палитре, аккуратной типографике, цветовых полосах, спецификациях и практичном языке. Акцент сделан на интерьерной задаче, а не на визуальных клише про AI.
 
-## Deployment
+## Деплой
 
-Build the project:
+Собрать проект:
 
 ```bash
 npm run build
 ```
 
-Then serve `dist/` with `server.js` or any static hosting setup. The included Node server can serve both the frontend build and the `/api/palette` endpoint.
+После сборки можно отдавать папку `dist/` через `server.js` или любой статический хостинг. Встроенный Node-сервер умеет отдавать и frontend-сборку, и endpoint `/api/palette`.
